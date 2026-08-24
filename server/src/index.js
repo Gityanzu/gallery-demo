@@ -4,6 +4,7 @@ import compression from 'compression'
 import morgan from 'morgan'
 import { config } from './config.js'
 import { pool } from './db/index.js'
+import projectsRoutes from './routes/projects.routes.js'
 
 const app = express()
 
@@ -11,6 +12,9 @@ app.use(cors())
 app.use(compression())
 app.use(morgan('dev'))
 app.use(express.json())
+
+// 业务路由
+app.use('/api/projects', projectsRoutes)
 
 // 健康检查（含 DB 连通性）
 app.get('/api/health', async (_req, res) => {
