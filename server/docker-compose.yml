@@ -1,0 +1,21 @@
+# PostgreSQL 16 一键启动（可选：本机已装 PostgreSQL 时可忽略本文件）
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: znp-demo-db
+    environment:
+      POSTGRES_USER: gallery
+      POSTGRES_PASSWORD: gallery
+      POSTGRES_DB: gallery
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gallery -d gallery"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

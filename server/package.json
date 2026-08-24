@@ -1,0 +1,22 @@
+{
+  "name": "znp-demo-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "db:init": "node src/db/migrate.js"
+  },
+  "dependencies": {
+    "compression": "^1.8.1",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "morgan": "^1.11.0",
+    "multer": "^2.2.0",
+    "nanoid": "^6.0.1",
+    "pg": "^8.23.0",
+    "sharp": "^0.35.3"
+  }
+}

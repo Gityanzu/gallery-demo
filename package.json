@@ -1,0 +1,17 @@
+{
+  "name": "znp-demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "图片与三维模型展示系统（Vue3 + Vite + Three.js + Express + PostgreSQL）",
+  "scripts": {
+    "dev": "concurrently -n server,web -c blue,green \"npm run dev:server\" \"npm run dev:web\"",
+    "dev:server": "npm run dev --prefix server",
+    "dev:web": "npm run dev --prefix web",
+    "db:init": "npm run db:init --prefix server",
+    "build": "npm run build --prefix web",
+    "start": "npm start --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
