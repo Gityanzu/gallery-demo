@@ -33,13 +33,17 @@ app.get('/api/health', async (_req, res) => {
   }
 })
 
-// 统一错误处理
+// 统一错误处理：5xx 不向客户端泄露内部细节（路径/sharp 解码等），仅记录日志
 app.use((err, _req, res, _next) => {
   if (err.code === 'LIMIT_FILE_SIZE') {
     return res.status(413).json({ code: 413, message: '文件大小超出限制（最大 100MB）' })
   }
-  console.error('[server] 未捕获错误：', err)
-  res.status(err.status || 500).json({ code: err.status || 500, message: err.message || '服务器内部错误' })
+  const status = err.status || 500
+  if (status >= 500) {
+    console.error('[server] 未捕获错误：', err)
+    return res.status(500).json({ code: 500, message: '服务器内部错误' })
+  }
+  res.status(status).json({ code: status, message: err.message || '请求错误' })
 })
 
 app.listen(config.port, () => {

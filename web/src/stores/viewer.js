@@ -20,10 +20,12 @@ export const useViewerStore = defineStore('viewer', {
     liked: false,
     likeCount: 0,
     toggling: false,
+    _loadSeq: 0, // 加载代际：连续进入不同详情页时作废旧加载的响应
   }),
   actions: {
     // 进入详情页：并行拉取详情 + 评论第一页 + 点赞态
     async loadProject(id) {
+      const seq = ++this._loadSeq
       this.loading = true
       this.notFound = false
       this.comments = []
@@ -35,6 +37,7 @@ export const useViewerStore = defineStore('viewer', {
           getProject(id),
           getLikeStatus(id, clientId).catch(() => ({ liked: false })),
         ])
+        if (seq !== this._loadSeq) return // 已被更新的加载取代，丢弃过期响应
         this.project = project
         this.liked = status.liked
         this.likeCount = project.likeCount
@@ -42,7 +45,7 @@ export const useViewerStore = defineStore('viewer', {
       } catch (e) {
         if (e.response?.status === 404) this.notFound = true
       } finally {
-        this.loading = false
+        if (seq === this._loadSeq) this.loading = false
       }
     },
 
@@ -64,41 +67,50 @@ export const useViewerStore = defineStore('viewer', {
       }
     },
 
-    // 点赞 toggle：乐观 ±1，失败回滚；与后端计数对齐
+    // 点赞 toggle：乐观 ±1，失败回滚；响应/回滚均校验项目归属，防过期响应污染
     async toggleLike() {
       if (this.toggling || !this.project) return
+      const pid = this.project.id
       this.toggling = true
       const prev = { liked: this.liked, likeCount: this.likeCount }
       this.liked = !this.liked
       this.likeCount += this.liked ? 1 : -1
       try {
-        const res = await toggleLike(this.project.id, useClientId())
+        const res = await toggleLike(pid, useClientId())
+        if (this.project?.id !== pid) return // 已切换到其他项目，丢弃响应
         this.liked = res.liked
         this.likeCount = res.likeCount
         this.project.likeCount = res.likeCount
       } catch {
+        if (this.project?.id !== pid) return
         this.liked = prev.liked
         this.likeCount = prev.likeCount
       } finally {
-        this.toggling = false
+        if (this.project?.id === pid) this.toggling = false
       }
     },
 
     async addComment(content, author) {
-      const c = await addComment(this.project.id, { content, author })
+      const pid = this.project.id
+      const c = await addComment(pid, { content, author, clientId: useClientId() })
+      if (this.project?.id !== pid) return null
       this.comments.unshift(c)
       this.project.commentCount += 1
       return c
     },
 
     async updateComment(id, content) {
-      const c = await updateComment(id, { content })
+      const pid = this.project.id
+      const c = await updateComment(id, { content, clientId: useClientId() })
+      if (this.project?.id !== pid) return
       const i = this.comments.findIndex((x) => x.id === id)
       if (i > -1) this.comments[i] = c
     },
 
     async removeComment(id) {
-      await removeComment(id)
+      const pid = this.project.id
+      await removeComment(id, useClientId())
+      if (this.project?.id !== pid) return
       const i = this.comments.findIndex((x) => x.id === id)
       if (i > -1) this.comments.splice(i, 1)
       this.project.commentCount = Math.max(0, this.project.commentCount - 1)

@@ -20,15 +20,18 @@ CREATE TABLE IF NOT EXISTS projects (
 );
 CREATE INDEX IF NOT EXISTS idx_projects_created_at ON projects(created_at DESC);
 
--- 评论（完整 CRUD）
+-- 评论（完整 CRUD；client_id 记录创建者，编辑/删除需归属匹配）
 CREATE TABLE IF NOT EXISTS comments (
   id          BIGSERIAL PRIMARY KEY,
   project_id  TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  client_id   TEXT,                         -- 创建者匿名 ID（旧评论为 NULL，不可编辑）
   author      TEXT NOT NULL DEFAULT '匿名',
   content     TEXT NOT NULL CHECK (char_length(content) BETWEEN 1 AND 500),
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+-- 既有库迁移：幂等补列
+ALTER TABLE comments ADD COLUMN IF NOT EXISTS client_id TEXT;
 CREATE INDEX IF NOT EXISTS idx_comments_project ON comments(project_id, created_at DESC);
 
 -- 点赞（clientId 唯一约束保证一人一赞）

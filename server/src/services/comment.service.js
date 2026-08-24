@@ -4,6 +4,14 @@ import { withTransaction } from '../db/index.js'
 import { httpError } from '../utils/errors.js'
 
 const MAX_PAGE_SIZE = 50
+const CLIENT_ID_RE = /^[A-Za-z0-9-]{8,64}$/
+
+/** clientId 合法性：8~64 位字母/数字/连字符（crypto.randomUUID 格式） */
+function assertClientId(clientId) {
+  if (!clientId || !CLIENT_ID_RE.test(clientId)) {
+    throw httpError(400, 'clientId 不合法')
+  }
+}
 
 export async function listComments(projectId, { page = 1, pageSize = 20 } = {}) {
   const safePage = Math.max(Number(page) || 1, 1)
@@ -24,7 +32,8 @@ export async function listComments(projectId, { page = 1, pageSize = 20 } = {}) 
   }
 }
 
-export async function addComment(projectId, { author, content }) {
+export async function addComment(projectId, { clientId, author, content }) {
+  assertClientId(clientId)
   const text = content?.trim()
   if (!text) throw httpError(400, '评论内容不能为空')
   if (text.length > 500) throw httpError(400, '评论最长 500 字符')
@@ -35,27 +44,30 @@ export async function addComment(projectId, { author, content }) {
 
   // 插入评论与冗余计数同事务
   const row = await withTransaction(async (client) => {
-    const inserted = await repo.insert({ projectId, author: name, content: text }, client)
+    const inserted = await repo.insert({ projectId, clientId, author: name, content: text }, client)
     await repo.incrementCommentCount(projectId, client)
     return inserted
   })
   return toDto(row)
 }
 
-export async function updateComment(id, { content }) {
+export async function updateComment(id, { clientId, content }) {
+  assertClientId(clientId)
   const text = content?.trim()
   if (!text) throw httpError(400, '评论内容不能为空')
   if (text.length > 500) throw httpError(400, '评论最长 500 字符')
 
-  const row = await repo.updateContent(id, text)
+  // 归属校验：非创建者（或旧版无归属评论）修改不到数据，统一按 404 处理避免泄露存在性
+  const row = await repo.updateContent(id, clientId, text)
   if (!row) throw httpError(404, '评论不存在')
   return toDto(row)
 }
 
-export async function removeComment(id) {
-  // 删除评论与冗余计数同事务
+export async function removeComment(id, clientId) {
+  assertClientId(clientId)
+  // 删除评论与冗余计数同事务；归属校验同上
   await withTransaction(async (client) => {
-    const removed = await repo.removeById(id, client)
+    const removed = await repo.removeById(id, clientId, client)
     if (!removed) throw httpError(404, '评论不存在')
     await repo.decrementCommentCount(removed.project_id, client)
   })

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUploadQueue } from '../../composables/useUploadQueue'
@@ -61,6 +61,7 @@ function addFiles(files) {
   )
   if (ok.length) {
     coverFile.value = null
+    if (coverPreview.value) URL.revokeObjectURL(coverPreview.value) // 释放预览 Blob URL
     coverPreview.value = null
   }
 }
@@ -82,6 +83,7 @@ function onCoverSelect(e) {
     ElMessage.warning('封面仅支持 jpg/png/webp ≤5MB')
     return
   }
+  if (coverPreview.value) URL.revokeObjectURL(coverPreview.value) // 替换封面时释放旧预览
   coverFile.value = f
   coverPreview.value = URL.createObjectURL(f)
 }
@@ -108,6 +110,11 @@ watch(
     }
   },
 )
+
+// 离开页面时释放封面预览 Blob URL，避免内存泄漏
+onBeforeUnmount(() => {
+  if (coverPreview.value) URL.revokeObjectURL(coverPreview.value)
+})
 </script>
 
 <template>

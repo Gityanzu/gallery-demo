@@ -37,9 +37,11 @@ export async function listProjects({ page = 1, pageSize = 12, type, keyword } = 
 export async function createProject({ type, title, description, file, cover }) {
   if (!file) throw httpError(400, '缺少文件字段 file')
   if (file.size > SIZE_LIMIT[type]) {
+    await cleanupFiles(file, cover)
     throw httpError(413, `文件超出大小限制（${type === 'model' ? '100MB' : '10MB'}）`)
   }
   if (cover && cover.size > SIZE_LIMIT.cover) {
+    await cleanupFiles(file, cover)
     throw httpError(413, '封面超出大小限制（5MB）')
   }
 
@@ -48,27 +50,55 @@ export async function createProject({ type, title, description, file, cover }) {
   let thumbPath = null
   let coverPath = null
 
-  if (type === 'image') {
-    // 图片：同步生成 320px WebP 缩略图，保证回显立即可用
-    thumbPath = await createThumbnail(file.path)
-  } else if (cover) {
-    coverPath = `uploads/covers/${cover.filename}`
+  try {
+    if (type === 'image') {
+      // 图片：同步生成 320px WebP 缩略图，保证回显立即可用；
+      // sharp 解码失败（伪装图片/损坏）时拒绝入库并清理原图
+      try {
+        thumbPath = await createThumbnail(file.path)
+      } catch {
+        await cleanupFiles(file, cover)
+        throw httpError(400, '图片内容无法解析，请确认文件有效')
+      }
+    } else if (cover) {
+      coverPath = `uploads/covers/${cover.filename}`
+    }
+
+    await repo.insert({
+      id,
+      title: title?.trim() || '',
+      description: description?.trim() || '',
+      type,
+      fileName: file.filename,
+      filePath,
+      fileSize: file.size,
+      mimeType: file.mimetype,
+      thumbPath,
+      coverPath,
+    })
+  } catch (e) {
+    // 入库失败（DB 异常等）：清理原图/封面/已生成缩略图，防磁盘残留
+    if (thumbPath) await cleanupFiles(null, null, thumbPath)
+    await cleanupFiles(file, cover)
+    throw e
   }
 
-  await repo.insert({
-    id,
-    title: title?.trim() || '',
-    description: description?.trim() || '',
-    type,
-    fileName: file.filename,
-    filePath,
-    fileSize: file.size,
-    mimeType: file.mimetype,
-    thumbPath,
-    coverPath,
-  })
-
   return toDto(await repo.findById(id))
+}
+
+/** 删除已落盘的上传文件（file/cover 为 multer 对象，thumbPath 为相对路径），容错忽略不存在 */
+async function cleanupFiles(file, cover, thumbPath) {
+  const paths = []
+  if (file) paths.push(file.path)
+  if (cover) paths.push(cover.path)
+  if (thumbPath) paths.push(path.join(config.upload.dir, thumbPath.slice('uploads/'.length)))
+  await Promise.all(paths.map(async (p) => {
+    try {
+      await unlink(p)
+    } catch {
+      /* 文件不存在则忽略 */
+    }
+  }))
 }
 
 export async function getProject(id) {

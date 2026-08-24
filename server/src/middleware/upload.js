@@ -28,6 +28,14 @@ const upload = multer({
   limits: { fileSize: config.upload.modelMaxBytes }, // 100MB 上限，各类型在 service 层再收紧
   fileFilter(req, file, cb) {
     const ext = path.extname(file.originalname).toLowerCase()
+    // type 校验前置：非法时拒绝文件，multer 不落盘（避免孤儿文件）
+    if (!['image', 'model'].includes(req.body.type)) {
+      return cb(httpError(400, 'type 必须为 image 或 model'))
+    }
+    // 扩展名白名单字符：拦截含分隔符/非法字符的 originalname，避免写盘路径异常
+    if (!/^[a-zA-Z0-9.]+$/.test(ext)) {
+      return cb(httpError(400, '文件名不合法'))
+    }
     if (file.fieldname === 'cover') {
       return isAllowedCover(ext) ? cb(null, true) : cb(httpError(400, '封面仅支持 jpg/png/webp/gif'))
     }

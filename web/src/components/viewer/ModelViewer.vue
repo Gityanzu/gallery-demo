@@ -159,6 +159,7 @@ async function init() {
       import('three/examples/jsm/controls/OrbitControls.js'),
       loaderModule(extOf(props.url)),
     ])
+    if (disposed) return // 加载期间组件已卸载，直接放弃
     THREE = three
     if (!isWebGLAvailable()) {
       error.value = '当前浏览器不支持 WebGL，无法预览模型'
@@ -167,6 +168,10 @@ async function init() {
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)) // 限制 DPR，防高 DPI 卡顿
     renderer.outputColorSpace = THREE.SRGBColorSpace
+    if (disposed) {
+      disposeScene() // 卸载后才创建的上下文立即释放，防 WebGL 上下文泄漏
+      return
+    }
     container.value.appendChild(renderer.domElement)
 
     scene = new THREE.Scene()
@@ -185,11 +190,13 @@ async function init() {
     onResize()
 
     await loadModel(mod)
+    if (disposed) return
     onRender()
   } catch (e) {
+    // 无论是否已卸载都先清理已创建资源（卸载后 renderer 已创建时靠此处释放）
+    disposeScene()
     if (!disposed) {
       error.value = e.message || '模型加载失败'
-      disposeScene()
     }
   } finally {
     initing = false

@@ -4,6 +4,7 @@ import { ref, onMounted, onBeforeUnmount } from 'vue'
 const props = defineProps({ src: String, alt: String })
 
 const loaded = ref(false)
+const failed = ref(false)
 const el = ref(null)
 let observer = null
 
@@ -15,6 +16,9 @@ onMounted(() => {
         const img = new Image()
         img.onload = () => {
           loaded.value = true
+        }
+        img.onerror = () => {
+          failed.value = true // 缩略图缺失/404 时展示失败占位，避免永久空白
         }
         img.src = props.src
         observer.disconnect()
@@ -31,6 +35,7 @@ onBeforeUnmount(() => observer?.disconnect())
 <template>
   <div ref="el" class="lazy-img">
     <img v-if="loaded" :src="src" :alt="alt" loading="lazy" decoding="async" />
+    <div v-else-if="failed" class="placeholder failed">图片加载失败</div>
     <div v-else class="placeholder" />
   </div>
 </template>
@@ -49,5 +54,12 @@ onBeforeUnmount(() => observer?.disconnect())
 .placeholder {
   width: 100%;
   height: 100%;
+}
+.placeholder.failed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--text-dim);
 }
 </style>

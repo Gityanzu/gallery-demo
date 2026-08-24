@@ -27,26 +27,31 @@ export async function findById(id, client) {
   return rows[0] || null
 }
 
-export async function insert({ projectId, author, content }, client) {
+export async function insert({ projectId, clientId, author, content }, client) {
   const { rows } = await exec(client)(
-    `INSERT INTO comments (project_id, author, content) VALUES ($1, $2, $3)
+    `INSERT INTO comments (project_id, client_id, author, content) VALUES ($1, $2, $3, $4)
      RETURNING ${SELECT_COLS}`,
-    [projectId, author, content],
+    [projectId, clientId, author, content],
   )
   return rows[0]
 }
 
-export async function updateContent(id, content, client) {
+export async function updateContent(id, clientId, content, client) {
+  // 归属校验：仅创建者（client_id 匹配）可修改，旧评论（NULL）不可编辑
   const { rows } = await exec(client)(
-    `UPDATE comments SET content = $2, updated_at = NOW() WHERE id = $1
+    `UPDATE comments SET content = $3, updated_at = NOW()
+     WHERE id = $1 AND client_id = $2
      RETURNING ${SELECT_COLS}`,
-    [id, content],
+    [id, clientId, content],
   )
   return rows[0] || null
 }
 
-export async function removeById(id, client) {
-  const { rows } = await exec(client)('DELETE FROM comments WHERE id = $1 RETURNING project_id', [id])
+export async function removeById(id, clientId, client) {
+  const { rows } = await exec(client)(
+    'DELETE FROM comments WHERE id = $1 AND client_id = $2 RETURNING project_id',
+    [id, clientId],
+  )
   return rows[0] || null
 }
 

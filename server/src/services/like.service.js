@@ -8,8 +8,17 @@ import { httpError } from '../utils/errors.js'
  * 先 INSERT ... ON CONFLICT DO NOTHING，受影响行数为 0 说明已赞过 → 转 DELETE；
  * 与 projects.like_count 冗余计数在同一事务，天然防并发重复点赞。
  */
+const CLIENT_ID_RE = /^[A-Za-z0-9-]{8,64}$/
+
+/** clientId 合法性：8~64 位字母/数字/连字符（crypto.randomUUID 格式），防超长字符串灌库 */
+function assertClientId(clientId) {
+  if (!clientId || !CLIENT_ID_RE.test(clientId)) {
+    throw httpError(400, 'clientId 不合法')
+  }
+}
+
 export async function toggleLike(projectId, clientId) {
-  if (!clientId) throw httpError(400, '缺少 clientId')
+  assertClientId(clientId)
   await assertProjectExists(projectId)
 
   return withTransaction(async (client) => {
