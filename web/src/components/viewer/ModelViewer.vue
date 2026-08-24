@@ -18,6 +18,7 @@ let resizeObserver = null
 let rafId = null
 let disposed = false
 let initing = false
+let dracoLoader = null // Draco 解码器（压缩 GLB 需要），dispose 时一并释放
 
 function extOf(url) {
   const clean = url.split('?')[0]
@@ -42,12 +43,19 @@ function loaderModule(ext) {
   }
 }
 
-function loadModel(mod) {
+async function loadModel(mod) {
   // three 0.185 的 Loader 均为命名导出（GLTFLoader/OBJLoader/...），无 default
   const LoaderCtor = mod.GLTFLoader || mod.OBJLoader || mod.STLLoader || mod.FBXLoader || mod.default
   if (!LoaderCtor) return Promise.reject(new Error('模型加载器未找到'))
+  // 压缩 GLB（KHR_draco_mesh_compression）必须接入 DRACOLoader，decoder 自托管在 /draco/
+  if (mod.GLTFLoader) {
+    const dm = await import('three/examples/jsm/loaders/DRACOLoader.js')
+    dracoLoader = new dm.DRACOLoader()
+    dracoLoader.setDecoderPath('/draco/')
+  }
   return new Promise((resolve, reject) => {
     const loader = new LoaderCtor()
+    if (dracoLoader && loader.setDRACOLoader) loader.setDRACOLoader(dracoLoader)
     loader.load(
       props.url,
       (obj) => {
@@ -110,6 +118,8 @@ defineExpose({ setAutoRotate, retry })
 
 // 释放场景内所有 geometry / material / texture，防 WebGL 上下文泄漏
 function disposeScene() {
+  dracoLoader?.dispose()
+  dracoLoader = null
   scene?.traverse((o) => {
     o.geometry?.dispose?.()
     const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []

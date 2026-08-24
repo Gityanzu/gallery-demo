@@ -1,4 +1,4 @@
-import { ref, computed } from 'vue'
+import { ref, reactive, computed } from 'vue'
 import { uploadProject } from '../api/project'
 
 let seq = 0
@@ -20,7 +20,8 @@ export function useUploadQueue() {
   const hasSuccess = computed(() => queue.value.some((t) => t.status === 'done'))
 
   function add(file, meta) {
-    const task = {
+    // reactive 包装：run() 修改 status/progress 必须走 proxy 才能触发视图更新
+    const task = reactive({
       id: ++seq,
       file,
       meta: {
@@ -31,7 +32,7 @@ export function useUploadQueue() {
       progress: 0,
       error: '',
       _ctrl: null,
-    }
+    })
     queue.value.push(task)
     pending.push(task)
     pump()
