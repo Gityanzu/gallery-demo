@@ -5,6 +5,8 @@ import morgan from 'morgan'
 import { config } from './config.js'
 import { pool } from './db/index.js'
 import projectsRoutes from './routes/projects.routes.js'
+import commentsRoutes from './routes/comments.routes.js'
+import likesRoutes from './routes/likes.routes.js'
 
 const app = express()
 
@@ -18,6 +20,8 @@ app.use('/uploads', express.static(config.upload.dir, { maxAge: '1y', immutable:
 
 // 业务路由
 app.use('/api/projects', projectsRoutes)
+app.use('/api', commentsRoutes)
+app.use('/api', likesRoutes)
 
 // 健康检查（含 DB 连通性）
 app.get('/api/health', async (_req, res) => {
