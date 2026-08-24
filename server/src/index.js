@@ -13,6 +13,9 @@ app.use(compression())
 app.use(morgan('dev'))
 app.use(express.json())
 
+// 上传文件静态托管（内容寻址文件名 → 长缓存）
+app.use('/uploads', express.static(config.upload.dir, { maxAge: '1y', immutable: true }))
+
 // 业务路由
 app.use('/api/projects', projectsRoutes)
 
@@ -28,6 +31,9 @@ app.get('/api/health', async (_req, res) => {
 
 // 统一错误处理
 app.use((err, _req, res, _next) => {
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({ code: 413, message: '文件大小超出限制（最大 100MB）' })
+  }
   console.error('[server] 未捕获错误：', err)
   res.status(err.status || 500).json({ code: err.status || 500, message: err.message || '服务器内部错误' })
 })
