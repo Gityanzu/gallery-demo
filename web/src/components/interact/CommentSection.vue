@@ -1,4 +1,5 @@
 <script setup>
+// 评论区：昵称 + 内容表单提交，列表渲染（行内编辑/删除在 CommentItem），分页加载更多
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useViewerStore } from '../../stores/viewer'
@@ -9,6 +10,7 @@ const content = ref('')
 const author = ref('')
 const submitting = ref(false)
 
+/** 提交评论：空内容拦截，成功后清空输入框（乐观更新由 store 处理） */
 async function submit() {
   const text = content.value.trim()
   if (!text) {

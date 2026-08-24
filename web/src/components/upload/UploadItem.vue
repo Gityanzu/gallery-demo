@@ -1,15 +1,20 @@
 <script setup>
+// 上传队列单项：类型图标、文件名、大小、状态文案与进度条；失败可重试，任意状态可移除
+// 状态流转：pending → uploading → done / error（error 可 retry 回 pending）
 defineProps({ task: { type: Object, required: true } })
 const emit = defineEmits(['retry', 'remove'])
 
+// 任务状态 → 中文文案
 const STATUS_TEXT = {
   pending: '等待中',
   uploading: '上传中',
   done: '已完成',
   error: '失败',
 }
+// 项目类型 → 图标
 const TYPE_ICON = { image: '📷', model: '🧊' }
 
+/** 字节数 → 可读文件大小（KB/MB） */
 function formatSize(bytes) {
   if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)}MB`
   return `${Math.max(1, Math.round(bytes / 1024))}KB`

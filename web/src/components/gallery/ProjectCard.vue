@@ -1,4 +1,5 @@
 <script setup>
+// 画廊卡片：展示封面缩略图（图片懒加载 / 模型占位）、类型徽标与元信息，点击进入详情页
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import LazyImage from './LazyImage.vue'
@@ -6,6 +7,7 @@ import LazyImage from './LazyImage.vue'
 const props = defineProps({ project: { type: Object, required: true } })
 const router = useRouter()
 
+// 封面优先用缩略图（320px WebP），模型项目可能只有 coverUrl
 const cover = computed(() => props.project.thumbUrl || props.project.coverUrl)
 const isImage = computed(() => props.project.type === 'image')
 const typeLabel = computed(() => (isImage.value ? '📷 图片' : '🧊 模型'))
@@ -13,18 +15,21 @@ const typeColor = computed(() =>
   isImage.value ? 'var(--primary)' : '#a78bfa',
 )
 
+/** 格式化日期为 YYYY-MM-DD */
 function formatTime(iso) {
   const d = new Date(iso)
   const pad = (n) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+/** 字节数 → 可读文件大小（KB/MB） */
 function formatSize(bytes) {
   if (bytes == null) return ''
   if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)}MB`
   return `${Math.max(1, Math.round(bytes / 1024))}KB`
 }
 
+/** 点击卡片跳转到详情页 */
 function open() {
   router.push(`/view/${props.project.id}`)
 }

@@ -1,4 +1,5 @@
 <script setup>
+// 应用根组件：顶部导航（画廊 / 上传）+ 路由出口，全局布局与样式变量在 styles/main.css
 </script>
 
 <template>

@@ -1,4 +1,5 @@
 <script setup>
+// 点赞按钮：直接驱动 viewer store 的 toggleLike（乐观更新 + 失败回滚），禁用态防连点
 import { useViewerStore } from '../../stores/viewer'
 
 const store = useViewerStore()
