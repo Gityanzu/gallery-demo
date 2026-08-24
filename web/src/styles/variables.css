@@ -1,0 +1,10 @@
+:root {
+  --bg: #0f1115;
+  --bg-card: #1a1e26;
+  --bg-hover: #232936;
+  --border: #2a3040;
+  --text: #e6e9ef;
+  --text-dim: #8b93a7;
+  --primary: #4f8cff;
+  --radius: 12px;
+}
