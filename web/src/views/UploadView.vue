@@ -1,24 +1,18 @@
+<script setup>
+import UploadForm from '../components/upload/UploadForm.vue'
+</script>
+
 <template>
-  <div class="placeholder">
-    <h2>🚧 上传页建设中</h2>
-    <p>阶段 5 将实现图片 / 3D 模型上传表单（类型选择、进度条、封面）。</p>
-    <RouterLink to="/">← 返回画廊</RouterLink>
+  <div class="upload-page">
+    <h2 class="page-title">上传作品</h2>
+    <UploadForm />
   </div>
 </template>
 
 <style scoped>
-.placeholder {
-  text-align: center;
-  padding: 120px 20px;
-  color: var(--text-dim);
-}
-.placeholder h2 {
-  font-size: 22px;
-  color: var(--text);
-  margin-bottom: 12px;
-}
-.placeholder p {
+.page-title {
+  font-size: 20px;
+  font-weight: 700;
   margin-bottom: 20px;
-  font-size: 14px;
 }
 </style>
